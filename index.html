@@ -56,14 +56,29 @@ button {
 button:disabled { opacity: .45; }
 .mic { background: var(--card); color: var(--text); border: 1px solid var(--line); }
 .stop { background: transparent; color: var(--dim); border: 1px solid var(--line); }
-.meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+.meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
+.meta span { white-space: nowrap; }
 .about { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13.5px; color: var(--dim); }
 .about summary { cursor: pointer; color: var(--text); font-weight: 600; }
 .about ul { padding-inline-start: 18px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .vol { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .vol span { flex: 1 1 160px; }
 .vol button { background: var(--warn); color: #241703; padding: 8px 14px; font-size: 14px; }
-.link { background: none; border: 0; color: var(--dim); font-size: 12px; padding: 0; text-decoration: underline; }
+.link {
+  display: flex; align-items: center; justify-content: flex-start;
+  width: 100%; text-align: start; background: none; border: 0;
+  color: var(--dim); font-size: 12px; font-weight: 500; padding: 4px 0 0; text-decoration: underline;
+}
+.logbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); min-height: 16px; }
+.link2 { background: none; border: 0; color: var(--dim); font-size: 12px; padding: 0; text-decoration: underline; }
+.bubble { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.bubble .acts { display: none; gap: 8px; margin-top: 8px; }
+.bubble.sel .acts { display: flex; }
+.bubble .acts button { font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: rgba(255, 255, 255, .13); color: var(--text); }
+.bubble .acts button.del { background: #4a2222; color: #ffb3a7; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--dim); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
+.toggle.on { color: var(--text); border-color: var(--accent2); }
 .hidden { display: none !important; }
 @media (min-width: 640px) { .bar h1 { font-size: 21px; } }
 
@@ -88,6 +103,11 @@ button:disabled { opacity: .45; }
     </p>
   </section>
 
+  <div class="logbar">
+    <span id="msgCount"></span>
+    <button type="button" class="link2 hidden" id="clearAll">مسح المحادثة</button>
+  </div>
+
   <section class="vol warn hidden" id="vol">
     <span>مش سامع الصوت؟ ارفع صوت الموبايل للنص أو أكتر.</span>
     <button type="button" id="volBtn">جرّب نغمة</button>
@@ -105,8 +125,8 @@ button:disabled { opacity: .45; }
   <div class="meta">
     <span id="bytes">0 من 180 بايت</span>
     <span id="eta"></span>
-    <button type="button" class="link" id="volLink">الصوت واطي؟</button>
   </div>
+  <button type="button" class="link" id="volLink">الصوت واطي؟ دوس هنا تسمع نغمة تجربة</button>
 
   <section class="vol warn hidden" id="lost">
     <span id="lostMsg">الاستقبال وقف.</span>
@@ -116,11 +136,18 @@ button:disabled { opacity: .45; }
   <button type="button" class="mic" id="micBtn">شغّل المايك للاستقبال (اختياري)</button>
   <button type="button" class="stop hidden" id="stopBtn">وقّف الاستقبال</button>
 
+  <label class="toggle" id="selfBox" for="selfListen">
+    <input type="checkbox" id="selfListen">
+    <span>استقبل من نفسي: اللي ببعته يرجعلي من المايك (تجربة بموبايل واحد)</span>
+  </label>
+
   <details class="about">
     <summary>إيه اللي بيشتغل وإيه اللي لسه محتاج تجربة</summary>
     <ul>
       <li>الإرسال مش محتاج مايك ولا جهاز تاني: الرسالة بتتحول نغمات وبتطلع من السماعة على طول.</li>
       <li>المايك للاستقبال بس: لما تشغّله، أي نغمات رسايل حواليك بتتفك وتظهر في الشات.</li>
+      <li>دوس على أي رسالة يطلعلك «نسخ» و«حذف»، وفيه «مسح المحادثة» تحت الشات.</li>
+      <li>«استقبل من نفسي» بيرجّعلك اللي بتبعته، لكن بفك تشفير حقيقي للصوت اللي المايك سمعه، مش نسخة من النص.</li>
       <li>الصفحة بتراقب المايك كل ثانية: لو المتصفح وقّفه أو سحب الصوت، بتقولك وبتديك زرار يكمّل من غير ما تقفل الصفحة.</li>
       <li>16 نغمة من 1000 لـ 2500 هرتز، نغمة كل 30 مللي ثانية، حوالي 133 بت في الثانية.</li>
       <li>كل رسالة بتبدأ بنغمة تعريف متبادلة عشان الجهاز يعرف بدايتها وسط الدوشة، وفي آخرها checksum.</li>
@@ -408,6 +435,10 @@ function bubble(kind, txt) {
   const tag = document.createElement('span');
   tag.className = 'tag';
   el.appendChild(tag);
+  const acts = document.createElement('div');
+  acts.className = 'acts';
+  acts.innerHTML = '<button type="button" data-act="copy">نسخ</button><button type="button" data-act="del" class="del">حذف</button>';
+  el.appendChild(acts);
   const empty = $('empty');
   if (empty) empty.classList.add('hidden');
   log.appendChild(el);
@@ -431,6 +462,34 @@ function showProgress(label, pct) {
 }
 
 function hideProgress() { progWrap.classList.add('hidden'); }
+
+function messageText(el) {
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.tag, .acts').forEach((n) => n.remove());
+  return clone.textContent.trim();
+}
+
+async function copyText(t) {
+  try {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(t);
+      return true;
+    }
+  } catch (err) { /* fall through to the old way */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, t.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (err) { return false; }
+}
 
 // mic.js - microphone capture into a rolling buffer. No dependencies.
 
@@ -563,7 +622,9 @@ const bytesEl = $('bytes'), etaEl = $('eta');
 const micBtn = $('micBtn'), stopBtn = $('stopBtn');
 const volBox = $('vol'), volBtn = $('volBtn'), volLink = $('volLink');
 const lostBox = $('lost'), lostMsg = $('lostMsg'), lostBtn = $('lostBtn');
-let volShown = false, recovering = false, lostShown = false;
+const logEl = $('log'), msgCount = $('msgCount'), clearAllBtn = $('clearAll');
+const selfBox = $('selfBox'), selfCheck = $('selfListen');
+let volShown = false, recovering = false, lostShown = false, selfListen = false, clearArmed = false;
 
 let ctx = null, mic = null, busy = false, scanFrom = 0, lastProbe = 0, wakeLock = null;
 const sent = [];
@@ -571,6 +632,16 @@ const sent = [];
 function getCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   return ctx;
+}
+
+function updateMsgCount() {
+  const n = logEl.querySelectorAll('.bubble').length;
+  msgCount.textContent = n ? n + (n === 1 ? ' رسالة' : ' رسايل') : '';
+  clearAllBtn.classList.toggle('hidden', n === 0);
+}
+
+function closeActions() {
+  logEl.querySelectorAll('.bubble.sel').forEach((b) => b.classList.remove('sel'));
 }
 
 function setListening(on) {
@@ -670,8 +741,15 @@ async function playBeep() {
   src.start();
 }
 
+// The box grows with what he types, so a long message is never cut off inside it.
+function autoGrow() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(120, Math.max(46, input.scrollHeight)) + 'px';
+}
+
 function updateCount() {
   const n = new TextEncoder().encode(input.value).length;
+  autoGrow();
   bytesEl.textContent = n + ' من ' + MAX_BYTES + ' بايت';
   bytesEl.style.color = n > MAX_BYTES ? '#ff9b8a' : '';
   etaEl.textContent = n ? 'حوالي ' + burstSeconds(n).toFixed(1) + ' ث بالصوت' : '';
@@ -699,9 +777,11 @@ async function doSend(e) {
   b.tag.textContent = 'بتبعت… ' + dur.toFixed(1) + ' ث';
   const rec = { text: txt, at: Date.now(), tag: b.tag, el: b.el, heard: false };
   sent.push(rec);
+  updateMsgCount();
   busy = true;
   input.value = '';
   updateCount();
+  autoGrow();
   showProgress('ببعت بالصوت', 0);
   // Progress follows the audio clock, with the wall clock as a fallback: a suspended
   // AudioContext has a clock that never moves, and the button must not stay stuck.
@@ -733,17 +813,20 @@ async function doSend(e) {
 
 function handleIncoming(txt) {
   const now = Date.now();
+  let hit = null;
   for (let i = sent.length - 1; i >= 0; i--) {
     const s = sent[i];
-    if (!s.heard && s.text === txt && now - s.at < 40000) {
-      s.heard = true;
-      s.el.classList.add('heard');
-      s.tag.textContent = '✓ الموبايل سمع الرسالة بالصوت ' + time();
-      return;
-    }
+    if (!s.heard && s.text === txt && now - s.at < 40000) { hit = s; break; }
   }
+  if (hit) {
+    hit.heard = true;
+    hit.el.classList.add('heard');
+    hit.tag.textContent = '✓ الموبايل سمع الرسالة بالصوت ' + time();
+  }
+  if (hit && !selfListen) return;
   const b = bubble('them', txt);
-  b.tag.textContent = 'وصلت بالصوت ' + time();
+  b.tag.textContent = (hit ? 'رجعتلك من المايك ' : 'وصلت بالصوت ') + time();
+  updateMsgCount();
 }
 
 function tickRecv() {
@@ -801,6 +884,7 @@ async function startMic() {
     let m = 'المايك مش شغال. ';
     if (name === 'NotAllowedError' || name === 'SecurityError') {
       m += 'المتصفح رفض الإذن. دوس على علامة القفل جنب العنوان، اسمح بالمايك للموقع، وجرب تاني.';
+      m += ' ولو الصفحة مفتوحة من ملف على الجهاز، المايك مش هيشتغل خالص: افتحها من اللينك.';
     } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
       m += 'مفيش مايك متاح في الجهاز ده.';
     } else if (name === 'NotReadableError') {
@@ -840,6 +924,83 @@ input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
 });
 micBtn.addEventListener('click', startMic);
+
+logEl.addEventListener('click', async (e) => {
+  const act = e.target.closest('button[data-act]');
+  if (act) {
+    const b = act.closest('.bubble');
+    if (!b) return;
+    e.stopPropagation();
+    if (act.dataset.act === 'copy') {
+      const ok = await copyText(messageText(b));
+      act.textContent = ok ? 'اتنسخت ✓' : 'ماعرفتش';
+      setTimeout(() => { act.textContent = 'نسخ'; }, 1600);
+      if (!ok) note('المتصفح رفض النسخ. جرب تحدد النص بإيدك.');
+    } else {
+      const i = sent.findIndex((s) => s.el === b);
+      if (i >= 0) sent.splice(i, 1);
+      b.remove();
+      updateMsgCount();
+      if (!logEl.querySelector('.bubble')) {
+        const emptyEl = $('empty');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+      }
+    }
+    return;
+  }
+  const b = e.target.closest('.bubble');
+  if (b) {
+    const wasOpen = b.classList.contains('sel');
+    closeActions();
+    if (!wasOpen) b.classList.add('sel');
+  } else {
+    closeActions();
+  }
+});
+
+logEl.addEventListener('contextmenu', (e) => {
+  const b = e.target.closest('.bubble');
+  if (!b) return;
+  e.preventDefault();
+  closeActions();
+  b.classList.add('sel');
+});
+
+clearAllBtn.addEventListener('click', () => {
+  if (!clearArmed) {
+    clearArmed = true;
+    clearAllBtn.textContent = 'متأكد؟ دوس تاني';
+    setTimeout(() => { clearArmed = false; clearAllBtn.textContent = 'مسح المحادثة'; }, 3500);
+    return;
+  }
+  clearArmed = false;
+  clearAllBtn.textContent = 'مسح المحادثة';
+  logEl.querySelectorAll('.bubble, .hint').forEach((n) => { if (n.id !== 'empty') n.remove(); });
+  sent.length = 0;
+  const emptyEl = $('empty');
+  if (emptyEl) emptyEl.classList.remove('hidden');
+  updateMsgCount();
+});
+
+selfCheck.addEventListener('change', async () => {
+  if (!selfCheck.checked) {
+    selfListen = false;
+    selfBox.classList.remove('on');
+    return;
+  }
+  if (!mic || !mic.running) await startMic();
+  if (!mic || !mic.running) {
+    selfCheck.checked = false;
+    selfListen = false;
+    selfBox.classList.remove('on');
+    const base = warn.textContent;
+    showWarn((base ? base + ' ' : '') + '«استقبل من نفسي» مش هيشتغل من غير المايك، فمفيش رسايل هترجع.');
+    return;
+  }
+  selfListen = true;
+  selfBox.classList.add('on');
+  note('«استقبل من نفسي» شغال: اللي هتبعته هيرجعلك لو المايك سمعه.');
+});
 if (lostBtn) lostBtn.addEventListener('click', () => { restartMic(); });
 volBtn.addEventListener('click', playBeep);
 volLink.addEventListener('click', () => { showVolumeHelp(); playBeep(); });
