@@ -6,7 +6,68 @@
 <meta name="theme-color" content="#101418">
 <title>شات بالصوت</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%8A%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<style>
+:root {
+  --bg: #0f1418; --card: #17202a; --line: #253140; --text: #eaf1f7;
+  --dim: #93a3b4; --accent: #38d39f; --accent2: #1f8f6c; --warn: #ffb86b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  min-height: 100dvh; display: flex; flex-direction: column;
+}
+.bar { padding: 14px 16px 8px; border-bottom: 1px solid var(--line); }
+.bar h1 { margin: 0 0 8px; font-size: 19px; font-weight: 650; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  font-size: 12.5px; color: var(--dim); background: var(--card);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+}
+.chip.on { color: #0b1a14; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+main { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 24px; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+.warn {
+  background: #3a2a12; border: 1px solid #6b4c1c; color: var(--warn);
+  border-radius: 12px; padding: 10px 12px; font-size: 14px;
+}
+.warn b { color: #ffd9a3; }
+.log { flex: 1; min-height: 38vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.hint { color: var(--dim); font-size: 14px; margin: 0; }
+.bubble { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 15.5px; word-break: break-word; white-space: pre-wrap; }
+.bubble.me { align-self: flex-end; background: var(--accent2); border-bottom-left-radius: 4px; }
+.bubble.them { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-right-radius: 4px; }
+.bubble .tag { display: block; font-size: 11.5px; opacity: .78; margin-top: 4px; }
+.bubble.heard { outline: 1px solid var(--accent); }
+.progress { display: flex; flex-direction: column; gap: 5px; }
+.ptext { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--dim); }
+.track { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; width: 0%; background: var(--accent); transition: width .12s linear; }
+.composer { display: flex; gap: 8px; align-items: flex-end; }
+textarea {
+  flex: 1; resize: none; background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
+  font: inherit; max-height: 120px;
+}
+button {
+  font: inherit; font-weight: 600; border-radius: 12px; border: 0;
+  background: var(--accent); color: #08130f; padding: 12px 14px;
+}
+button:disabled { opacity: .45; }
+.mic { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.stop { background: transparent; color: var(--dim); border: 1px solid var(--line); }
+.meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+.about { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13.5px; color: var(--dim); }
+.about summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.about ul { padding-inline-start: 18px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.vol { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.vol span { flex: 1 1 160px; }
+.vol button { background: var(--warn); color: #241703; padding: 8px 14px; font-size: 14px; }
+.link { background: none; border: 0; color: var(--dim); font-size: 12px; padding: 0; text-decoration: underline; }
+.hidden { display: none !important; }
+@media (min-width: 640px) { .bar h1 { font-size: 21px; } }
+
+</style>
 </head>
 <body>
 <header class="bar">
@@ -22,9 +83,14 @@
 
   <section id="log" class="log" aria-live="polite">
     <p class="hint" id="empty">
-      مفيش رسايل لسه. افتح نفس الصفحة على الجهاز التاني جنبك، دوس «شغّل المايك» في الاتنين،
-      وبعدين ابعت من واحد فيهم.
+      اكتب رسالة ودوس «ابعت بالصوت». الرسالة بتطلع من سماعة الموبايل نغمات، ومحتاجة جهاز واحد بس.
+      عايز تستقبل رسايل من جهاز تاني جنبك؟ شغّل المايك تحت.
     </p>
+  </section>
+
+  <section class="vol warn hidden" id="vol">
+    <span>مش سامع الصوت؟ ارفع صوت الموبايل للنص أو أكتر.</span>
+    <button type="button" id="volBtn">جرّب نغمة</button>
   </section>
 
   <section class="progress hidden" id="progWrap">
@@ -36,24 +102,763 @@
     <textarea id="text" rows="1" maxlength="90" placeholder="اكتب رسالتك هنا…"></textarea>
     <button type="submit" id="send">ابعت بالصوت</button>
   </form>
-  <div class="meta"><span id="bytes">0 / 180 بايت</span><span id="eta"></span></div>
+  <div class="meta">
+    <span id="bytes">0 من 180 بايت</span>
+    <span id="eta"></span>
+    <button type="button" class="link" id="volLink">الصوت واطي؟</button>
+  </div>
 
-  <button type="button" class="mic" id="micBtn">شغّل المايك واستقبل</button>
+  <section class="vol warn hidden" id="lost">
+    <span id="lostMsg">الاستقبال وقف.</span>
+    <button type="button" id="lostBtn">شغّل الاستقبال تاني</button>
+  </section>
+
+  <button type="button" class="mic" id="micBtn">شغّل المايك للاستقبال (اختياري)</button>
   <button type="button" class="stop hidden" id="stopBtn">وقّف الاستقبال</button>
 
   <details class="about">
     <summary>إيه اللي بيشتغل وإيه اللي لسه محتاج تجربة</summary>
     <ul>
-      <li>الرسالة بتتحول لنغمات (16 نغمة، 30 مللي ثانية للنغمة) وبتتسمع من السماعة، والتاني بيفكها من المايك.</li>
-      <li>كل رسالة بتبدأ بنغمة تعريف متبادلة عشان الجهاز يعرف بداية الرسالة وسط دوشة الأوضة.</li>
-      <li>في آخر كل رسالة checksum: لو الرسالة وصلت مخربطة بتترفض ومابتتعرضش، مش بتتعرض غلط.</li>
-      <li>السرعة حوالي 133 بت في الثانية: رسالة قصيرة ثانية، ورسالة 90 حرف عربي حوالي 5-6 ثواني.</li>
-      <li>اللي اتجرب: التشفير وفك التشفير على 192 حالة (عربي، إيموجي، رموز، رسايل طويلة، دوشة، انحراف ساعة، تقطيع في الباند) وكلها عدّت.</li>
-      <li>تجربة بموبايل واحد: سيب المايك شغال وابعت رسالة، ولو ظهر عليها «✓ الموبايل سمع الرسالة بالصوت» يبقى الموبايل سمع نفسه فعلاً من السماعة للمايك.</li>
-      <li>اللي لسه محتاج تجربتك: الصوت في الهوا بين موبايلين. مفيش عندي سماعة ومايك حقيقيين.</li>
+      <li>الإرسال مش محتاج مايك ولا جهاز تاني: الرسالة بتتحول نغمات وبتطلع من السماعة على طول.</li>
+      <li>المايك للاستقبال بس: لما تشغّله، أي نغمات رسايل حواليك بتتفك وتظهر في الشات.</li>
+      <li>الصفحة بتراقب المايك كل ثانية: لو المتصفح وقّفه أو سحب الصوت، بتقولك وبتديك زرار يكمّل من غير ما تقفل الصفحة.</li>
+      <li>16 نغمة من 1000 لـ 2500 هرتز، نغمة كل 30 مللي ثانية، حوالي 133 بت في الثانية.</li>
+      <li>كل رسالة بتبدأ بنغمة تعريف متبادلة عشان الجهاز يعرف بدايتها وسط الدوشة، وفي آخرها checksum.</li>
+      <li>لو الرسالة وصلت مخربطة بتترفض ومابتتعرضش، مش بتتعرض غلط.</li>
+      <li>السرعة: رسالة قصيرة حوالي ثانية، و90 حرف عربي حوالي 6 ثواني.</li>
+      <li>تجربة بموبايل واحد: شغّل المايك وابعت رسالة، ولو ظهر «✓ الموبايل سمع الرسالة بالصوت» يبقى الصوت خرج ورجع للمايك فعلاً.</li>
+      <li>اللي لسه محتاج تجربتك: الصوت في الهوا بين موبايلين (علو السماعة، صدى الأوضة، المسافة).</li>
     </ul>
   </details>
 </main>
-<script type="module" src="app.js"></script>
+<script>
+(function () {
+"use strict";
+// tones.js - the tones, the framing and the encoder. Pure functions, no DOM.
+
+const TONE_COUNT = 16;
+const BASE_FREQ = 1000;
+const TONE_SPACING = 100;
+const SYMBOL_SEC = 0.03;
+const MAX_BYTES = 180;
+const AMPLITUDE = 1.0;
+const PREAMBLE = [0, 15, 0, 15, 0, 15, 0, 15, 0, 15, 0, 15];
+
+const symbolSamples = (rate) => Math.round(SYMBOL_SEC * rate);
+const toneFreq = (i) => BASE_FREQ + i * TONE_SPACING;
+const frameSymbols = (len) => PREAMBLE.length + (len + 3) * 2;
+const burstSeconds = (len) => frameSymbols(len) * SYMBOL_SEC;
+
+function crc16(bytes) {
+  let crc = 0xffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i] << 8;
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc;
+}
+
+// Goertzel power of one frequency over x[off .. off+n).
+function tonePower(x, off, n, freq, rate) {
+  const c = 2 * Math.cos(2 * Math.PI * freq / rate);
+  let s1 = 0, s2 = 0;
+  for (let i = 0; i < n; i++) {
+    const s0 = x[off + i] + c * s1 - s2;
+    s2 = s1; s1 = s0;
+  }
+  return s1 * s1 + s2 * s2 - c * s1 * s2;
+}
+
+// Which of the 16 tones is strongest in this window.
+function detectSymbol(x, off, n, rate) {
+  let best = -1, bestP = 0, secondP = 0;
+  for (let i = 0; i < TONE_COUNT; i++) {
+    const p = tonePower(x, off, n, toneFreq(i), rate);
+    if (p > bestP) { secondP = bestP; bestP = p; best = i; }
+    else if (p > secondP) secondP = p;
+  }
+  return { tone: best, power: bestP, ratio: secondP > 0 ? bestP / secondP : 99 };
+}
+
+function renderSymbol(out, off, n, tone, rate) {
+  const w = 2 * Math.PI * toneFreq(tone) / rate;
+  const ramp = Math.max(1, Math.round(rate * 0.004));
+  for (let i = 0; i < n; i++) {
+    let env = 1;
+    if (i < ramp) env = 0.5 - 0.5 * Math.cos(Math.PI * i / ramp);
+    else if (i >= n - ramp) env = 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - i) / ramp);
+    out[off + i] = AMPLITUDE * env * Math.sin(w * i);
+  }
+}
+
+function encode(text, rate = 48000) {
+  const payload = new TextEncoder().encode(text);
+  if (payload.length > MAX_BYTES) throw new Error('too long: ' + payload.length + ' bytes');
+  const body = new Uint8Array(payload.length + 3);
+  body[0] = payload.length;
+  body.set(payload, 1);
+  const c = crc16(body.subarray(0, payload.length + 1));
+  body[payload.length + 1] = c >> 8;
+  body[payload.length + 2] = c & 0xff;
+  const nibbles = [];
+  for (const b of body) nibbles.push(b >> 4, b & 15);
+  const n = symbolSamples(rate);
+  const lead = Math.round(rate * 0.05), tail = Math.round(rate * 0.12);
+  const out = new Float32Array(lead + (PREAMBLE.length + nibbles.length) * n + tail);
+  PREAMBLE.forEach((t, k) => renderSymbol(out, lead + k * n, n, t, rate));
+  nibbles.forEach((t, k) => renderSymbol(out, lead + (PREAMBLE.length + k) * n, n, t, rate));
+  return out;
+}
+
+
+// A short loud three-note chime: so he can hear for himself whether the phone is audible.
+function testBeep(rate = 48000) {
+  const notes = [[880, 0.14], [0, 0.06], [1320, 0.14], [0, 0.06], [1760, 0.2]];
+  const out = new Float32Array(Math.round(rate * 0.66));
+  let at = Math.round(rate * 0.02);
+  for (const [f, dur] of notes) {
+    const n = Math.round(rate * dur);
+    if (f) {
+      const w = 2 * Math.PI * f / rate, ramp = Math.max(1, Math.round(rate * 0.006));
+      for (let i = 0; i < n; i++) {
+        let env = 1;
+        if (i < ramp) env = 0.5 - 0.5 * Math.cos(Math.PI * i / ramp);
+        else if (i >= n - ramp) env = 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - i) / ramp);
+        out[at + i] = env * Math.sin(w * i);
+      }
+    }
+    at += n;
+  }
+  return out;
+}
+
+// codec.js - receive side: find a burst in a noisy buffer, read it, verify it, hand back the text.
+// Pure functions, no DOM. Re-exports the encoder so one import is enough.
+
+// Symbol window: skip the ramp at both edges so the tone is measured clean.
+const INSET = 0.12, LEN = 0.76;
+
+// Try to read a whole frame starting exactly at sample `start`. Null when it is not a frame.
+function decodeFrom(x, rate, start) {
+  const n = symbolSamples(rate);
+  const i0 = Math.round(n * INSET), w = Math.round(n * LEN);
+  if (start < 0 || start + frameSymbols(1) * n > x.length) return null;
+  let mism = 0;
+  for (let k = 0; k < PREAMBLE.length; k++) {
+    if (detectSymbol(x, start + k * n + i0, w, rate).tone !== PREAMBLE[k]) mism++;
+  }
+  if (mism > 1) return null;
+  let pos = start + PREAMBLE.length * n;
+  const nib = [];
+  // Two devices' audio clocks never match exactly, so the symbol grid slowly slips.
+  // Recentre every 16 symbols on the strongest tone instead of letting it drift off.
+  const realign = (p) => {
+    const step = Math.max(2, Math.round(n / 32)), span = Math.max(4, Math.round(n / 8));
+    let best = p, bestR = -1;
+    for (let d = -span; d <= span; d += step) {
+      const s = p + d;
+      if (s < 0 || s + i0 + w > x.length) continue;
+      const r = detectSymbol(x, s + i0, w, rate);
+      if (r.ratio > bestR) { bestR = r.ratio; best = s; }
+    }
+    return best;
+  };
+  const read = (count) => {
+    for (let i = 0; i < count; i++) {
+      if (nib.length && nib.length % 16 === 0) pos = realign(pos);
+      if (pos + n > x.length) return false;
+      const d = detectSymbol(x, pos + i0, w, rate);
+      if (d.ratio < 1.25) return false;
+      nib.push(d.tone);
+      pos += n;
+    }
+    return true;
+  };
+  if (!read(2)) return { ok: false, reason: 'short header' };
+  const len = nib[0] * 16 + nib[1];
+  if (len === 0 || len > MAX_BYTES) return { ok: false, reason: 'bad length ' + len };
+  if (!read((len + 2) * 2)) return { ok: false, reason: 'cut off' };
+  const body = new Uint8Array(len + 3);
+  for (let i = 0; i < body.length; i++) body[i] = nib[i * 2] * 16 + nib[i * 2 + 1];
+  const want = crc16(body.subarray(0, len + 1));
+  const got = (body[len + 1] << 8) | body[len + 2];
+  if (want !== got) return { ok: false, reason: 'checksum' };
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(body.subarray(1, len + 1));
+    return { ok: true, text, start, end: pos };
+  } catch (e) {
+    return { ok: false, reason: 'utf8' };
+  }
+}
+
+function rms(x, off, n) {
+  let s = 0;
+  for (let i = 0; i < n; i++) s += x[off + i] * x[off + i];
+  return Math.sqrt(s / n);
+}
+
+// The coarse scan lands within a quarter symbol. Slide the start to where the preamble lines up best.
+function align(x, rate, off, hop) {
+  const n = symbolSamples(rate);
+  const i0 = Math.round(n * INSET), w = Math.round(n * LEN);
+  const step = Math.max(4, Math.round(n / 32));
+  let best = -1, bestScore = -1;
+  for (let d = -hop; d <= hop; d += step) {
+    const s = off + d;
+    if (s < 0 || s + PREAMBLE.length * n + i0 + w > x.length) continue;
+    let score = 0;
+    for (let k = 0; k < 8; k++) {
+      const r = detectSymbol(x, s + k * n + i0, w, rate);
+      if (r.tone === PREAMBLE[k] && r.ratio > 1.2) score += 2; else if (r.tone === PREAMBLE[k]) score += 1;
+    }
+    if (score > bestScore) { bestScore = score; best = s; }
+  }
+  return bestScore >= 12 ? best : -1;
+}
+
+// Where does the next frame start? -1 when there is none.
+function findStart(x, rate, from = 0, minRms = 0.015) {
+  const n = symbolSamples(rate);
+  const hop = Math.max(1, Math.round(n / 4));
+  const gate = Math.max(64, Math.round(n / 4));
+  for (let off = from; off + 3 * n < x.length; off += hop) {
+    if (rms(x, off, gate) < minRms) continue;
+    let hit = 0;
+    for (let k = 0; k < 4; k++) {
+      if (detectSymbol(x, off + k * n, n, rate).tone === PREAMBLE[k]) hit++;
+    }
+    if (hit < 3) continue;
+    const start = align(x, rate, off, hop);
+    if (start >= 0) return start;
+  }
+  return -1;
+}
+
+// How far along an incoming frame are we? For an honest progress bar while receiving.
+function probe(x, rate, from = 0, minRms = 0.015) {
+  const n = symbolSamples(rate);
+  const start = findStart(x, rate, from, minRms);
+  if (start < 0) return { found: false, have: 0, need: 0 };
+  const i0 = Math.round(n * INSET), w = Math.round(n * LEN);
+  let pos = start + PREAMBLE.length * n;
+  const nib = [];
+  for (let i = 0; i < 2; i++) {
+    if (pos + n > x.length) return { found: true, start, have: 1, need: 0, len: 0 };
+    nib.push(detectSymbol(x, pos + i0, w, rate).tone);
+    pos += n;
+  }
+  const len = nib[0] * 16 + nib[1];
+  if (len === 0 || len > MAX_BYTES) return { found: false, have: 0, need: 0 };
+  const need = frameSymbols(len);
+  const have = Math.floor((x.length - start) / n);
+  return { found: true, start, len, need, have };
+}
+
+// Find the first frame at or after `from`. {ok,text,end} or {ok:false,reason}.
+function decode(x, rate, from = 0, minRms = 0.015) {
+  const n = symbolSamples(rate);
+  const hop = Math.max(1, Math.round(n / 4));
+  const gate = Math.max(64, Math.round(n / 4));
+  let lastReason = 'none', lastStart = -1;
+  for (let off = from; off + 3 * n < x.length; off += hop) {
+    if (rms(x, off, gate) < minRms) continue;
+    let hit = 0;
+    for (let k = 0; k < 4; k++) {
+      if (detectSymbol(x, off + k * n, n, rate).tone === PREAMBLE[k]) hit++;
+    }
+    if (hit < 3) continue;
+    const start = align(x, rate, off, hop);
+    if (start < 0) continue;
+    const r = decodeFrom(x, rate, start);
+    if (r && r.ok) return r;
+    if (r) { lastReason = r.reason; lastStart = start; }
+    off = start + hop; // past the false start, keep looking
+  }
+  return { ok: false, reason: lastReason, start: lastStart };
+}
+
+function decodeAll(x, rate, minRms = 0.015) {
+  const found = [];
+  let from = 0;
+  while (from < x.length) {
+    const r = decode(x, rate, from, minRms);
+    if (!r.ok) break;
+    found.push(r.text);
+    from = r.end;
+  }
+  return found;
+}
+
+// ui.js - page furniture: bubbles, system notes, the progress bar, warnings.
+const $ = (id) => document.getElementById(id);
+const log = $('log'), warn = $('warn');
+const progWrap = $('progWrap'), progFill = $('progFill'), progPct = $('progPct'), progLabel = $('progLabel');
+
+const time = () => new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+function showWarn(msg) { warn.textContent = msg; warn.classList.remove('hidden'); }
+function clearWarn() { warn.classList.add('hidden'); }
+
+function bubble(kind, txt) {
+  const el = document.createElement('div');
+  el.className = 'bubble ' + kind;
+  el.textContent = txt;
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  el.appendChild(tag);
+  const empty = $('empty');
+  if (empty) empty.classList.add('hidden');
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+  return { el, tag };
+}
+
+function note(msg) {
+  const el = document.createElement('div');
+  el.className = 'hint';
+  el.textContent = msg;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+function showProgress(label, pct) {
+  progWrap.classList.remove('hidden');
+  progLabel.textContent = label;
+  progFill.style.width = (pct * 100).toFixed(0) + '%';
+  progPct.textContent = Math.round(pct * 100) + '%';
+}
+
+function hideProgress() { progWrap.classList.add('hidden'); }
+
+// mic.js - microphone capture into a rolling buffer. No dependencies.
+
+const WORKLET_SRC = `
+class Cap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(4096); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) {
+      for (let i = 0; i < ch.length; i++) {
+        this.buf[this.n++] = ch[i];
+        if (this.n === this.buf.length) { this.port.postMessage(this.buf.slice(0)); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('cap', Cap);
+`;
+
+// Fixed-size rolling window of the last N seconds, addressed by absolute sample index.
+class Ring {
+  constructor(rate, seconds) {
+    this.rate = rate;
+    this.cap = Math.round(rate * seconds);
+    this.buf = new Float32Array(this.cap);
+    this.w = 0;
+    this.end = 0;
+  }
+  push(chunk) {
+    for (let i = 0; i < chunk.length; i++) { this.buf[this.w] = chunk[i]; this.w = (this.w + 1) % this.cap; }
+    this.end += chunk.length;
+  }
+  get start() { return Math.max(0, this.end - this.cap); }
+  copy(from, to) {
+    const a = Math.max(from, this.start), b = Math.min(to, this.end);
+    const out = new Float32Array(Math.max(0, b - a));
+    for (let i = 0; i < out.length; i++) out[i] = this.buf[(a + i) % this.cap];
+    return out;
+  }
+}
+
+class Mic {
+  constructor(ctx, seconds = 10) {
+    this.ctx = ctx;
+    this.ring = new Ring(ctx.sampleRate, seconds);
+    this.stream = null;
+    this.nodes = [];
+    this.running = false;
+    this.mode = '';
+    this.track = null;
+    this.lastChunkAt = 0;
+    this.lastLoudAt = 0;
+    this.onEnded = null;
+  }
+
+  // Every captured chunk lands here: it keeps the ring, the health clock and the level.
+  _push(chunk) {
+    this.ring.push(chunk);
+    this.lastChunkAt = Date.now();
+    let peak = 0;
+    for (let i = 0; i < chunk.length; i++) {
+      const v = chunk[i] < 0 ? -chunk[i] : chunk[i];
+      if (v > peak) peak = v;
+    }
+    if (peak > 0.03) this.lastLoudAt = this.lastChunkAt;
+  }
+
+  async start() {
+    if (this.running) return;
+    const ctx = this.ctx;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      video: false,
+    });
+    const src = ctx.createMediaStreamSource(stream);
+    const sink = ctx.createGain();
+    sink.gain.value = 0;
+    sink.connect(ctx.destination);
+    this.nodes = [src, sink];
+    let ok = false;
+    if (ctx.audioWorklet) {
+      try {
+        const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'application/javascript' }));
+        await ctx.audioWorklet.addModule(url);
+        const node = new AudioWorkletNode(ctx, 'cap');
+        node.port.onmessage = (e) => this._push(e.data);
+        src.connect(node);
+        node.connect(sink);
+        this.nodes.push(node);
+        this.mode = 'worklet';
+        ok = true;
+      } catch (e) { /* fall through to the older capture path */ }
+    }
+    if (!ok) {
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      proc.onaudioprocess = (e) => this._push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(proc);
+      proc.connect(sink);
+      this.nodes.push(proc);
+      this.mode = 'script';
+    }
+    this.stream = stream;
+    this.running = true;
+    this.lastChunkAt = Date.now();
+    this.track = stream.getAudioTracks()[0] || null;
+    if (this.track) {
+      this.track.addEventListener('ended', () => {
+        this.running = false;
+        if (this.onEnded) this.onEnded();
+      });
+    }
+  }
+
+  stop() {
+    this.nodes.forEach((n) => { try { n.disconnect(); } catch (e) {} });
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    this.nodes = [];
+    this.stream = null;
+    this.running = false;
+    this.track = null;
+  }
+}
+
+// app.js - the page: send a message as a burst, hear bursts with the mic open.
+
+const input = $('text'), form = $('form'), sendBtn = $('send');
+const micChip = $('micChip'), recvChip = $('recvChip');
+const bytesEl = $('bytes'), etaEl = $('eta');
+const micBtn = $('micBtn'), stopBtn = $('stopBtn');
+const volBox = $('vol'), volBtn = $('volBtn'), volLink = $('volLink');
+const lostBox = $('lost'), lostMsg = $('lostMsg'), lostBtn = $('lostBtn');
+let volShown = false, recovering = false, lostShown = false;
+
+let ctx = null, mic = null, busy = false, scanFrom = 0, lastProbe = 0, wakeLock = null;
+const sent = [];
+
+function getCtx() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  return ctx;
+}
+
+function setListening(on) {
+  recvChip.textContent = on ? 'الاستقبال: بيسمع' : 'الاستقبال: واقف';
+  recvChip.classList.toggle('on', on);
+}
+
+function lostReason(err) {
+  const name = (err && err.name) || '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'إذن المايك اتلغى. دوس الزرار ووافق على الإذن تاني.';
+  if (name === 'NotReadableError') return 'المايك مشغول بتطبيق تاني. اقفله ودوس الزرار.';
+  if (name === 'NotFoundError') return 'مفيش مايك متاح دلوقتي. دوس الزرار وجرب تاني.';
+  return 'الاستقبال وقف. دوس الزرار عشان يكمّل.';
+}
+
+function showLost(msg) {
+  lostShown = true;
+  lostMsg.textContent = msg;
+  lostBox.classList.remove('hidden');
+  setListening(false);
+  micChip.textContent = 'المايك: وقف';
+  micChip.classList.remove('on');
+  stopBtn.classList.add('hidden');
+  micBtn.classList.remove('hidden');
+}
+
+function hideLost() {
+  lostShown = false;
+  lostBox.classList.add('hidden');
+}
+
+async function restartMic(auto) {
+  if (recovering) return;
+  recovering = true;
+  try {
+    if (mic) { try { mic.stop(); } catch (err) {} }
+    const c = getCtx();
+    if (c.state !== 'running') { try { await c.resume(); } catch (err) {} }
+    mic = new Mic(c, 15);
+    mic.onEnded = () => showLost('المتصفح وقّف المايك. دوس الزرار وكمّل استقبال.');
+    await mic.start();
+    scanFrom = mic.ring.end;
+    hideLost();
+    setListening(true);
+    micChip.textContent = 'المايك: شغال';
+    micChip.classList.add('on');
+    micBtn.classList.add('hidden');
+    stopBtn.classList.remove('hidden');
+    if (auto) note('المتصفح وقّف المايك لحظة، وشغّلته تاني لوحده. لسه بيسمع.');
+  } catch (err) {
+    showLost(lostReason(err));
+  } finally {
+    recovering = false;
+  }
+}
+
+// Runs once a second: the receiver must never look alive when it has gone deaf.
+async function watchMic() {
+  if (!mic || !mic.running) return;
+  const c = getCtx();
+  const track = mic.stream && mic.stream.getAudioTracks()[0];
+  const dead = !track || track.readyState !== 'live';
+  const stale = Date.now() - (mic.lastChunkAt || 0) > 2500;
+  if (c.state === 'running' && !dead && !stale) {
+    if (lostShown) { hideLost(); setListening(true); }
+    return;
+  }
+  const why = c.state !== 'running'
+    ? 'المتصفح وقّف الصوت (غالباً الصفحة راحت في الخلفية). دوس الزرار وكمّل استقبال.'
+    : dead ? 'المتصفح سحب المايك من الصفحة. دوس الزرار وكمّل استقبال.'
+    : 'المايك وقف بيبعت صوت. دوس الزرار وكمّل استقبال.';
+  showLost(why);
+  await restartMic(true);
+}
+
+async function keepAwake() {
+  if (!('wakeLock' in navigator) || document.hidden) return;
+  if (wakeLock && !wakeLock.released) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+}
+
+function showVolumeHelp() {
+  if (volShown) return;
+  volShown = true;
+  volBox.classList.remove('hidden');
+}
+
+async function playBeep() {
+  const c = getCtx();
+  if (c.state === 'suspended') { try { await c.resume(); } catch (err) {} }
+  const s = testBeep(c.sampleRate);
+  const buf = c.createBuffer(1, s.length, c.sampleRate);
+  buf.copyToChannel(s, 0);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.connect(c.destination);
+  src.start();
+}
+
+function updateCount() {
+  const n = new TextEncoder().encode(input.value).length;
+  bytesEl.textContent = n + ' من ' + MAX_BYTES + ' بايت';
+  bytesEl.style.color = n > MAX_BYTES ? '#ff9b8a' : '';
+  etaEl.textContent = n ? 'حوالي ' + burstSeconds(n).toFixed(1) + ' ث بالصوت' : '';
+  sendBtn.disabled = busy || n === 0 || n > MAX_BYTES;
+}
+
+async function doSend(e) {
+  if (e) e.preventDefault();
+  const txt = input.value.trim();
+  if (!txt || busy) return;
+  const c = getCtx();
+  if (c.state === 'suspended') { try { await c.resume(); } catch (err) {} }
+  let samples;
+  try { samples = encode(txt, c.sampleRate); }
+  catch (err) { showWarn('الرسالة أطول من اللي الصوت يشيله. قصّرها شوية.'); return; }
+  const buf = c.createBuffer(1, samples.length, c.sampleRate);
+  buf.copyToChannel(samples, 0);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.connect(c.destination);
+  const t0 = c.currentTime + 0.06;
+  src.start(t0);
+  const dur = samples.length / c.sampleRate;
+  const b = bubble('me', txt);
+  b.tag.textContent = 'بتبعت… ' + dur.toFixed(1) + ' ث';
+  const rec = { text: txt, at: Date.now(), tag: b.tag, el: b.el, heard: false };
+  sent.push(rec);
+  busy = true;
+  input.value = '';
+  updateCount();
+  showProgress('ببعت بالصوت', 0);
+  // Progress follows the audio clock, with the wall clock as a fallback: a suspended
+  // AudioContext has a clock that never moves, and the button must not stay stuck.
+  const wall0 = performance.now();
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    hideProgress();
+    b.tag.textContent = 'اتبعتت ' + time();
+    busy = false;
+    updateCount();
+    if (c.state !== 'running') {
+      showWarn('الصوت مش شغال في المتصفح دلوقتي. دوس «جرّب نغمة» تحت، ولو مش سامع حاجة ارفع صوت الموبايل.');
+    }
+  };
+  const tick = () => {
+    if (done) return;
+    const audioP = (c.currentTime - t0) / dur;
+    const wallP = (performance.now() - wall0) / (dur * 1000);
+    const p = Math.max(0, Math.min(1, Math.max(audioP, wallP)));
+    showProgress('ببعت بالصوت', p);
+    if (p < 1) requestAnimationFrame(tick); else finish();
+  };
+  requestAnimationFrame(tick);
+  setTimeout(finish, dur * 1000 + 400);
+  showVolumeHelp();
+}
+
+function handleIncoming(txt) {
+  const now = Date.now();
+  for (let i = sent.length - 1; i >= 0; i--) {
+    const s = sent[i];
+    if (!s.heard && s.text === txt && now - s.at < 40000) {
+      s.heard = true;
+      s.el.classList.add('heard');
+      s.tag.textContent = '✓ الموبايل سمع الرسالة بالصوت ' + time();
+      return;
+    }
+  }
+  const b = bubble('them', txt);
+  b.tag.textContent = 'وصلت بالصوت ' + time();
+}
+
+function tickRecv() {
+  if (!mic || !mic.running) return;
+  const ring = mic.ring, rate = ring.rate;
+  if (scanFrom < ring.start) scanFrom = ring.start;
+  if (ring.end - scanFrom < rate * 0.25) return;
+  // Nothing loud for a while: do not copy and scan the whole buffer four times a second.
+  if (Date.now() - (mic.lastLoudAt || 0) > 3000) {
+    if (Date.now() - lastProbe > 2000) hideProgress();
+    return;
+  }
+  const data = ring.copy(scanFrom, ring.end);
+  const p = probe(data, rate, 0);
+  if (!p.found) {
+    if (Date.now() - lastProbe > 1500) hideProgress();
+    return;
+  }
+  // A burst is still arriving: show honest progress and do not judge it yet.
+  if (p.need === 0 || p.have < p.need) {
+    showProgress('بستقبل رسالة', p.need ? Math.min(0.97, p.have / p.need) : 0.02);
+    lastProbe = Date.now();
+    return;
+  }
+  const r = decode(data, rate, 0);
+  if (r.ok) {
+    scanFrom += r.end;
+    hideProgress();
+    handleIncoming(r.text);
+  } else {
+    scanFrom += p.start + p.need * Math.round(0.03 * rate);
+    hideProgress();
+    note('رسالة وصلت ناقصة أو مخربطة، اترفضت وماعرضتهاش. جرب تبعتها تاني.');
+  }
+}
+
+async function startMic() {
+  clearWarn();
+  if (location.protocol === 'file:') {
+    showWarn('الصفحة مفتوحة من ملف على الجهاز، والمتصفح بيدّي المايك للصفحات اللي جاية من لينك https بس. الإرسال شغال عادي؛ لو عايز تستقبل، افتح الصفحة من اللينك.');
+    return;
+  }
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showWarn('المتصفح مش بيسمح بالمايك على الصفحة دي (مش على https). الإرسال شغال عادي من غير مايك؛ الاستقبال محتاج الصفحة تتفتح من لينك آمن.');
+    return;
+  }
+  const c = getCtx();
+  if (c.state === 'suspended') { try { await c.resume(); } catch (err) {} }
+  try {
+    if (!mic) mic = new Mic(c, 15);
+    mic.onEnded = () => showLost('المتصفح وقّف المايك. دوس الزرار وكمّل استقبال.');
+    await mic.start();
+  } catch (err) {
+    const name = (err && err.name) || 'خطأ';
+    let m = 'المايك مش شغال. ';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      m += 'المتصفح رفض الإذن. دوس على علامة القفل جنب العنوان، اسمح بالمايك للموقع، وجرب تاني.';
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      m += 'مفيش مايك متاح في الجهاز ده.';
+    } else if (name === 'NotReadableError') {
+      m += 'المايك مشغول بتطبيق تاني. اقفل التطبيق اللي بيسجّل وجرب تاني.';
+    } else {
+      m += '(' + name + ')';
+    }
+    m += ' الإرسال شغال عادي من غير مايك.';
+    showWarn(m);
+    return;
+  }
+  micChip.textContent = 'المايك: شغال';
+  micChip.classList.add('on');
+  setListening(true);
+  micBtn.classList.add('hidden');
+  stopBtn.classList.remove('hidden');
+  scanFrom = mic.ring.end;
+  hideLost();
+  keepAwake();
+}
+
+function stopMic() {
+  if (mic) mic.stop();
+  micChip.textContent = 'المايك: مقفول';
+  micChip.classList.remove('on');
+  setListening(false);
+  hideLost();
+  micBtn.classList.remove('hidden');
+  stopBtn.classList.add('hidden');
+  hideProgress();
+  if (wakeLock) { try { wakeLock.release(); } catch (err) {} wakeLock = null; }
+}
+
+form.addEventListener('submit', doSend);
+input.addEventListener('input', updateCount);
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
+});
+micBtn.addEventListener('click', startMic);
+if (lostBtn) lostBtn.addEventListener('click', () => { restartMic(); });
+volBtn.addEventListener('click', playBeep);
+volLink.addEventListener('click', () => { showVolumeHelp(); playBeep(); });
+stopBtn.addEventListener('click', stopMic);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (mic && mic.running) note('الصفحة راحت في الخلفية. سيبها مفتوحة قدامك عشان تفضل تسمع.');
+  } else {
+    keepAwake();
+    watchMic();
+  }
+});
+setInterval(tickRecv, 250);
+setInterval(watchMic, 1000);
+updateCount();
+
+// Small hook so the page can be poked from the console or a test: no other use.
+window.__soundchat = { ring: () => (mic ? mic.ring : null), micObj: () => mic, ctx: () => ctx, scan: () => scanFrom, encode, decode, beep: playBeep, watch: watchMic };
+})();
+</script>
 </body>
 </html>
