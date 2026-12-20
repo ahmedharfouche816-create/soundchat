@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>شات بالصوت</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%8A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>شات بالصوت</h1>
+  <div class="chips">
+    <span class="chip" id="micChip">المايك: مقفول</span>
+    <span class="chip" id="recvChip">الاستقبال: واقف</span>
+  </div>
+</header>
+
+<main>
+  <section id="warn" class="warn hidden" role="alert"></section>
+
+  <section id="log" class="log" aria-live="polite">
+    <p class="hint" id="empty">
+      مفيش رسايل لسه. افتح نفس الصفحة على الجهاز التاني جنبك، دوس «شغّل المايك» في الاتنين،
+      وبعدين ابعت من واحد فيهم.
+    </p>
+  </section>
+
+  <section class="progress hidden" id="progWrap">
+    <div class="ptext"><span id="progLabel">ببعت</span><span id="progPct">0%</span></div>
+    <div class="track"><div class="fill" id="progFill"></div></div>
+  </section>
+
+  <form class="composer" id="form">
+    <textarea id="text" rows="1" maxlength="90" placeholder="اكتب رسالتك هنا…"></textarea>
+    <button type="submit" id="send">ابعت بالصوت</button>
+  </form>
+  <div class="meta"><span id="bytes">0 / 180 بايت</span><span id="eta"></span></div>
+
+  <button type="button" class="mic" id="micBtn">شغّل المايك واستقبل</button>
+  <button type="button" class="stop hidden" id="stopBtn">وقّف الاستقبال</button>
+
+  <details class="about">
+    <summary>إيه اللي بيشتغل وإيه اللي لسه محتاج تجربة</summary>
+    <ul>
+      <li>الرسالة بتتحول لنغمات (16 نغمة، 30 مللي ثانية للنغمة) وبتتسمع من السماعة، والتاني بيفكها من المايك.</li>
+      <li>كل رسالة بتبدأ بنغمة تعريف متبادلة عشان الجهاز يعرف بداية الرسالة وسط دوشة الأوضة.</li>
+      <li>في آخر كل رسالة checksum: لو الرسالة وصلت مخربطة بتترفض ومابتتعرضش، مش بتتعرض غلط.</li>
+      <li>السرعة حوالي 133 بت في الثانية: رسالة قصيرة ثانية، ورسالة 90 حرف عربي حوالي 5-6 ثواني.</li>
+      <li>اللي اتجرب: التشفير وفك التشفير على 192 حالة (عربي، إيموجي، رموز، رسايل طويلة، دوشة، انحراف ساعة، تقطيع في الباند) وكلها عدّت.</li>
+      <li>تجربة بموبايل واحد: سيب المايك شغال وابعت رسالة، ولو ظهر عليها «✓ الموبايل سمع الرسالة بالصوت» يبقى الموبايل سمع نفسه فعلاً من السماعة للمايك.</li>
+      <li>اللي لسه محتاج تجربتك: الصوت في الهوا بين موبايلين. مفيش عندي سماعة ومايك حقيقيين.</li>
+    </ul>
+  </details>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
