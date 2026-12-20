@@ -3,161 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101418">
+<meta name="theme-color" content="#0e1116">
 <title>شات بالصوت</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%8A%3C/text%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #0f1418; --card: #17202a; --line: #253140; --text: #eaf1f7;
-  --dim: #93a3b4; --accent: #38d39f; --accent2: #1f8f6c; --warn: #ffb86b;
+  --bg: #0e1116; --card: #171d26; --line: #242d3a; --text: #e9eff6; --dim: #8b98a8;
+  --accent: #35d3a0; --accent-ink: #04231a; --mine: #1d5b48; --warn: #e0a45c;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --line: #dfe5ec; --text: #131a22; --dim: #5f6b7a;
+    --accent: #12a97b; --accent-ink: #ffffff; --mine: #d5f5e8; --warn: #9a6212;
+  }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; }
+html, body { margin: 0; height: 100%; }
 body {
-  background: var(--bg); color: var(--text);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  display: flex; flex-direction: column;
 }
-.bar { padding: 14px 16px 8px; border-bottom: 1px solid var(--line); }
-.bar h1 { margin: 0 0 8px; font-size: 19px; font-weight: 650; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* header */
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; width: 100%; max-width: 752px; margin-inline: auto; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.bar h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: .1px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #55606f; transition: background .2s; }
+.dot.on { background: var(--accent); box-shadow: 0 0 0 3px rgba(53, 211, 160, .18); }
+.dot.stop { background: #d4674f; }
+.icon {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+  background: transparent; color: var(--dim); font: 600 13px/1 system-ui, sans-serif; padding: 0;
+}
+.toolbar { display: flex; gap: 8px; padding: 0 16px 10px; flex-wrap: wrap; width: 100%; max-width: 752px; margin-inline: auto; }
 .chip {
-  font-size: 12.5px; color: var(--dim); background: var(--card);
-  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+  border: 1px solid var(--line); background: transparent; color: var(--dim);
+  border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
 }
-.chip.on { color: #0b1a14; background: var(--accent); border-color: var(--accent); font-weight: 600; }
-main { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 24px; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
-.warn {
-  background: #3a2a12; border: 1px solid #6b4c1c; color: var(--warn);
-  border-radius: 12px; padding: 10px 12px; font-size: 14px;
+.chip.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.chip[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.lvl { width: 46px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; align-self: center; }
+.lvl i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .07s linear; }
+
+/* log */
+main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0 16px 12px; max-width: 720px; width: 100%; margin: 0 auto; }
+.log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 10px; }
+.empty { color: var(--dim); font-size: 13.5px; text-align: center; margin: 24px 0; }
+.bubble {
+  max-width: 78%; padding: 9px 12px; border-radius: var(--radius); font-size: 15.5px;
+  word-break: break-word; white-space: pre-wrap; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
 }
-.warn b { color: #ffd9a3; }
-.log { flex: 1; min-height: 38vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
-.hint { color: var(--dim); font-size: 14px; margin: 0; }
-.bubble { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 15.5px; word-break: break-word; white-space: pre-wrap; }
-.bubble.me { align-self: flex-end; background: var(--accent2); border-bottom-left-radius: 4px; }
-.bubble.them { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-right-radius: 4px; }
-.bubble .tag { display: block; font-size: 11.5px; opacity: .78; margin-top: 4px; }
-.bubble.heard { outline: 1px solid var(--accent); }
-.progress { display: flex; flex-direction: column; gap: 5px; }
-.ptext { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--dim); }
-.track { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; }
-.fill { height: 100%; width: 0%; background: var(--accent); transition: width .12s linear; }
-.composer { display: flex; gap: 8px; align-items: flex-end; }
+.bubble .txt { display: block; }
+.bubble.me { align-self: flex-end; background: var(--mine); border-bottom-left-radius: 5px; }
+.bubble.them { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-right-radius: 5px; }
+.bubble .tag { display: block; font-size: 11px; color: var(--dim); margin-top: 3px; }
+.bubble.me .tag { color: rgba(255, 255, 255, .6); }
+@media (prefers-color-scheme: light) { .bubble.me .tag { color: #4a7a68; } }
+.bubble .acts { display: none; gap: 6px; margin-top: 8px; }
+.bubble.sel .acts { display: flex; }
+.bubble .acts button {
+  font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 8px;
+  background: rgba(127, 127, 127, .18); color: var(--text); border: 0;
+}
+.bubble .acts button.del { color: #ff9d8a; }
+.sysnote { align-self: center; color: var(--dim); font-size: 12px; text-align: center; margin: 2px 0; }
+
+/* quiet lines */
+.notice { margin: 0 0 8px; font-size: 12.5px; color: var(--dim); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notice .mini { color: var(--text); }
+.mini { background: none; border: 0; padding: 0; font-size: 12px; color: var(--dim); text-decoration: underline; font-weight: 500; }
+
+/* progress */
+.progress { margin-bottom: 8px; }
+.track { height: 3px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: var(--accent); transition: width .1s linear; }
+.ptext { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+/* composer */
+.composer { display: flex; align-items: flex-end; gap: 8px; }
 textarea {
   flex: 1; resize: none; background: var(--card); color: var(--text);
-  border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
-  font: inherit; max-height: 140px; overflow-y: hidden; line-height: 1.45;
+  border: 1px solid var(--line); border-radius: 22px; padding: 10px 14px;
+  font: inherit; line-height: 1.45; max-height: 140px; overflow-y: hidden;
 }
-button {
-  font: inherit; font-weight: 600; border-radius: 12px; border: 0;
-  background: var(--accent); color: #08130f; padding: 12px 14px;
+textarea:focus { outline: none; border-color: var(--accent); }
+.send {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; border: 0;
+  background: var(--accent); color: var(--accent-ink); font-size: 19px; font-weight: 700; padding: 0;
 }
-button:disabled { opacity: .45; }
-.mic { background: var(--card); color: var(--text); border: 1px solid var(--line); }
-.stop { background: transparent; color: var(--dim); border: 1px solid var(--line); }
-.meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
-.meta span { white-space: nowrap; }
-.about { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13.5px; color: var(--dim); }
-.about summary { cursor: pointer; color: var(--text); font-weight: 600; }
-.about ul { padding-inline-start: 18px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
-.vol { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.vol span { flex: 1 1 160px; }
-.vol button { background: var(--warn); color: #241703; padding: 8px 14px; font-size: 14px; }
-.link {
-  display: flex; align-items: center; justify-content: flex-start;
-  width: 100%; text-align: start; background: none; border: 0;
-  color: var(--dim); font-size: 12px; font-weight: 500; padding: 4px 0 0; text-decoration: underline;
+.send:disabled { opacity: .35; }
+.footbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; font-size: 11.5px; color: var(--dim); min-height: 18px; }
+.footbar #msgCount { margin-inline-end: auto; }
+
+/* info sheet */
+.sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheetbox {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 18px 18px 0 0;
+  width: 100%; max-width: 720px; max-height: 82vh; overflow-y: auto; padding: 16px 18px 24px;
 }
-.logbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); min-height: 16px; }
-.link2 { background: none; border: 0; color: var(--dim); font-size: 12px; padding: 0; text-decoration: underline; }
-.bubble { cursor: pointer; -webkit-user-select: none; user-select: none; }
-.bubble .acts { display: none; gap: 8px; margin-top: 8px; }
-.bubble.sel .acts { display: flex; }
-.bubble .acts button { font-size: 12.5px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: rgba(255, 255, 255, .13); color: var(--text); }
-.bubble .acts button.del { background: #4a2222; color: #ffb3a7; }
-.toggle { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--dim); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-.toggle input { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
-.toggle.on { color: var(--text); border-color: var(--accent2); }
+.sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheethead h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.facts { margin: 0; padding-inline-start: 18px; color: var(--dim); font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
 .hidden { display: none !important; }
-@media (min-width: 640px) { .bar h1 { font-size: 21px; } }
 
 </style>
 </head>
 <body>
 <header class="bar">
-  <h1>شات بالصوت</h1>
-  <div class="chips">
-    <span class="chip" id="micChip">المايك: مقفول</span>
-    <span class="chip" id="recvChip">الاستقبال: واقف</span>
+  <div class="brand">
+    <span class="dot" id="statusDot" title="المايك مقفول"></span>
+    <h1>شات بالصوت</h1>
   </div>
+  <button type="button" class="icon" id="infoBtn" aria-label="إزاي بيشتغل">i</button>
 </header>
 
+<div class="toolbar">
+  <button type="button" class="chip" id="micBtn">المايك مقفول</button>
+  <span class="lvl" id="lvl" aria-hidden="true"><i id="lvlBar"></i></span>
+  <button type="button" class="chip" id="selfBtn" aria-pressed="false">استقبل من نفسي</button>
+</div>
+
 <main>
-  <section id="warn" class="warn hidden" role="alert"></section>
-
   <section id="log" class="log" aria-live="polite">
-    <p class="hint" id="empty">
-      اكتب رسالة ودوس «ابعت بالصوت». الرسالة بتطلع من سماعة الموبايل نغمات، ومحتاجة جهاز واحد بس.
-      عايز تستقبل رسايل من جهاز تاني جنبك؟ شغّل المايك تحت.
-    </p>
+    <p class="empty" id="empty">ابعت رسالة، والصوت هيطلع من السماعة.</p>
   </section>
 
-  <div class="logbar">
-    <span id="msgCount"></span>
-    <button type="button" class="link2 hidden" id="clearAll">مسح المحادثة</button>
-  </div>
+  <p class="notice hidden" id="warn" role="alert"></p>
+  <p class="notice hidden" id="lost"><span id="lostMsg">الاستقبال وقف.</span> <button type="button" class="mini" id="lostBtn">شغّل تاني</button></p>
+  <p class="notice hidden" id="vol"><span>مش سامع الصوت؟ ارفع صوت الموبايل.</span> <button type="button" class="mini" id="volBtn">جرّب نغمة</button></p>
 
-  <section class="vol warn hidden" id="vol">
-    <span>مش سامع الصوت؟ ارفع صوت الموبايل للنص أو أكتر.</span>
-    <button type="button" id="volBtn">جرّب نغمة</button>
-  </section>
-
-  <section class="progress hidden" id="progWrap">
-    <div class="ptext"><span id="progLabel">ببعت</span><span id="progPct">0%</span></div>
+  <div class="progress hidden" id="progWrap">
     <div class="track"><div class="fill" id="progFill"></div></div>
-  </section>
+    <div class="ptext"><span id="progLabel">ببعت</span><span id="progPct">0%</span></div>
+  </div>
 
   <form class="composer" id="form">
-    <textarea id="text" rows="1" maxlength="90" placeholder="اكتب رسالتك هنا…"></textarea>
-    <button type="submit" id="send">ابعت بالصوت</button>
+    <textarea id="text" rows="1" maxlength="90" placeholder="اكتب رسالة…"></textarea>
+    <button type="submit" class="send" id="send" aria-label="ابعت بالصوت">↑</button>
   </form>
-  <div class="meta">
-    <span id="bytes">0 من 180 بايت</span>
-    <span id="eta"></span>
+
+  <div class="footbar">
+    <span id="bytes" class="mini hidden">0 من 180 بايت</span>
+    <span id="msgCount"></span>
+    <button type="button" class="mini hidden" id="clearAll">مسح المحادثة</button>
+    <button type="button" class="mini" id="volLink">الصوت واطي؟</button>
   </div>
-  <button type="button" class="link" id="volLink">الصوت واطي؟ دوس هنا تسمع نغمة تجربة</button>
-
-  <section class="vol warn hidden" id="lost">
-    <span id="lostMsg">الاستقبال وقف.</span>
-    <button type="button" id="lostBtn">شغّل الاستقبال تاني</button>
-  </section>
-
-  <button type="button" class="mic" id="micBtn">شغّل المايك للاستقبال (اختياري)</button>
-  <button type="button" class="stop hidden" id="stopBtn">وقّف الاستقبال</button>
-
-  <label class="toggle" id="selfBox" for="selfListen">
-    <input type="checkbox" id="selfListen">
-    <span>استقبل من نفسي: اللي ببعته يرجعلي من المايك (تجربة بموبايل واحد)</span>
-  </label>
-
-  <details class="about">
-    <summary>إيه اللي بيشتغل وإيه اللي لسه محتاج تجربة</summary>
-    <ul>
-      <li>الإرسال مش محتاج مايك ولا جهاز تاني: الرسالة بتتحول نغمات وبتطلع من السماعة على طول.</li>
-      <li>المايك للاستقبال بس: لما تشغّله، أي نغمات رسايل حواليك بتتفك وتظهر في الشات.</li>
-      <li>دوس على أي رسالة يطلعلك «نسخ» و«حذف»، وفيه «مسح المحادثة» تحت الشات.</li>
-      <li>«استقبل من نفسي» بيرجّعلك اللي بتبعته، لكن بفك تشفير حقيقي للصوت اللي المايك سمعه، مش نسخة من النص.</li>
-      <li>الصفحة بتراقب المايك كل ثانية: لو المتصفح وقّفه أو سحب الصوت، بتقولك وبتديك زرار يكمّل من غير ما تقفل الصفحة.</li>
-      <li>16 نغمة من 1000 لـ 2500 هرتز، نغمة كل 30 مللي ثانية، حوالي 133 بت في الثانية.</li>
-      <li>كل رسالة بتبدأ بنغمة تعريف متبادلة عشان الجهاز يعرف بدايتها وسط الدوشة، وفي آخرها checksum.</li>
-      <li>لو الرسالة وصلت مخربطة بتترفض ومابتتعرضش، مش بتتعرض غلط.</li>
-      <li>السرعة: رسالة قصيرة حوالي ثانية، و90 حرف عربي حوالي 6 ثواني.</li>
-      <li>تجربة بموبايل واحد: شغّل المايك وابعت رسالة، ولو ظهر «✓ الموبايل سمع الرسالة بالصوت» يبقى الصوت خرج ورجع للمايك فعلاً.</li>
-      <li>اللي لسه محتاج تجربتك: الصوت في الهوا بين موبايلين (علو السماعة، صدى الأوضة، المسافة).</li>
-    </ul>
-  </details>
 </main>
+
+<div class="sheet hidden" id="info">
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="sheethead">
+      <h2 id="infoTitle">إزاي بيشتغل</h2>
+      <button type="button" class="icon" id="infoClose" aria-label="اقفل">✕</button>
+    </div>
+    <ul class="facts">
+      <li>الإرسال مش محتاج مايك ولا جهاز تاني: الرسالة بتتحول نغمات وبتطلع من السماعة على طول.</li>
+      <li>المايك للاستقبال بس. لو المتصفح رفضه، الصفحة لازم تتفتح من لينك (https) مش من ملف على الجهاز.</li>
+      <li>16 نغمة من 1000 لـ 2500 هرتز، نغمة كل 30 مللي ثانية، حوالي 133 بت في الثانية.</li>
+      <li>كل رسالة بتبدأ بنغمة تعريف وفي آخرها checksum: الرسالة المخربطة بتترفض ومابتتعرضش غلط.</li>
+      <li>السرعة: رسالة قصيرة حوالي ثانية، و90 حرف عربي حوالي 6 ثواني.</li>
+      <li>«استقبل من نفسي» بيرجّعلك اللي بتبعته من المايك بفك تشفير حقيقي، عشان تجرب الاستقبال بموبايل واحد.</li>
+      <li>دوس على أي رسالة يطلعلك «نسخ» و«حذف»، وتحت الشات «مسح المحادثة».</li>
+      <li>اللي لسه محتاج تجربتك: الصوت في الهوا بين موبايلين (علو السماعة، صدى الأوضة، المسافة).</li>
+      <li id="micInfo">المايك: مقفول.</li>
+    </ul>
+  </div>
+</div>
 <script>
 (function () {
 "use strict";
@@ -431,7 +445,10 @@ function clearWarn() { warn.classList.add('hidden'); }
 function bubble(kind, txt) {
   const el = document.createElement('div');
   el.className = 'bubble ' + kind;
-  el.textContent = txt;
+  const body = document.createElement('span');
+  body.className = 'txt';
+  body.textContent = txt;
+  el.appendChild(body);
   const tag = document.createElement('span');
   tag.className = 'tag';
   el.appendChild(tag);
@@ -439,16 +456,16 @@ function bubble(kind, txt) {
   acts.className = 'acts';
   acts.innerHTML = '<button type="button" data-act="copy">نسخ</button><button type="button" data-act="del" class="del">حذف</button>';
   el.appendChild(acts);
-  const empty = $('empty');
-  if (empty) empty.classList.add('hidden');
+  const emptyEl = $('empty');
+  if (emptyEl) emptyEl.classList.add('hidden');
   log.appendChild(el);
   log.scrollTop = log.scrollHeight;
-  return { el, tag };
+  return { el, tag, txt: body };
 }
 
 function note(msg) {
   const el = document.createElement('div');
-  el.className = 'hint';
+  el.className = 'sysnote';
   el.textContent = msg;
   log.appendChild(el);
   log.scrollTop = log.scrollHeight;
@@ -532,6 +549,74 @@ class Ring {
   }
 }
 
+// The tones live between 1000 and 2500 Hz. Android's echo canceller exists to
+// delete exactly that band when the phone's own speaker is playing, and noise
+// suppression finishes it off, so all of it is switched off here - and again on
+// the live track, because a WebView often ignores what getUserMedia was asked for.
+const MIC_AUDIO = {
+  echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+  channelCount: 1, sampleRate: 48000, sampleSize: 16, latency: 0.01,
+  googEchoCancellation: false, googAutoGainControl: false, googNoiseSuppression: false,
+  googHighpassFilter: false, googTypingNoiseDetection: false, googAudioMirroring: false,
+};
+const MIC_PLAIN = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+
+async function openMicStream() {
+  let stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_AUDIO, video: false });
+  const track = stream.getAudioTracks()[0];
+  if (track && track.applyConstraints) {
+    try { await track.applyConstraints(MIC_PLAIN); } catch (err) {}
+    const s = (track.getSettings && track.getSettings()) || {};
+    if (s.echoCancellation || s.noiseSuppression || s.autoGainControl) {
+      // Still processed: hand the stream back and ask for a clean one.
+      try {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_PLAIN, video: false });
+        const t2 = stream.getAudioTracks()[0];
+        if (t2 && t2.applyConstraints) { try { await t2.applyConstraints(MIC_PLAIN); } catch (err) {} }
+      } catch (err) {}
+    }
+  }
+  return stream;
+}
+
+function readMicSettings(stream) {
+  try {
+    const t = stream.getAudioTracks()[0];
+    if (!t || !t.getSettings) return null;
+    const s = t.getSettings();
+    return {
+      rate: s.sampleRate || 0,
+      channels: s.channelCount || 0,
+      ec: s.echoCancellation,
+      ns: s.noiseSuppression,
+      agc: s.autoGainControl,
+    };
+  } catch (err) { return null; }
+}
+
+function micInfoLine() {
+  if (!micInfo) return;
+  if (!mic || !mic.running || !mic.settings) { micInfo.textContent = 'المايك: مقفول.'; return; }
+  const s = mic.settings;
+  const on = [];
+  if (s.ec === true) on.push('إلغاء الصدى');
+  if (s.ns === true) on.push('تقليل الضوضاء');
+  if (s.agc === true) on.push('تحكم الصوت');
+  micInfo.textContent = 'المايك: ' + (s.rate || '؟') + ' هرتز · ' +
+    (on.length ? 'المعالجة شغالة: ' + on.join('، ') + '.' : 'المعالجة كلها مقفولة.');
+}
+
+let levelLoop = false;
+
+function paintLevel() {
+  const on = !!(mic && mic.running);
+  if (lvlBar) lvlBar.style.width = on ? Math.round(Math.min(1, mic.level || 0) * 100) + '%' : '0%';
+  if (on) requestAnimationFrame(paintLevel); else levelLoop = false;
+}
+
+function startLevelLoop() { if (!levelLoop) { levelLoop = true; requestAnimationFrame(paintLevel); } }
+
 class Mic {
   constructor(ctx, seconds = 10) {
     this.ctx = ctx;
@@ -544,6 +629,9 @@ class Mic {
     this.lastChunkAt = 0;
     this.lastLoudAt = 0;
     this.onEnded = null;
+    this.peak = 0;
+    this.level = 0;
+    this.settings = null;
   }
 
   // Every captured chunk lands here: it keeps the ring, the health clock and the level.
@@ -555,16 +643,17 @@ class Mic {
       const v = chunk[i] < 0 ? -chunk[i] : chunk[i];
       if (v > peak) peak = v;
     }
-    if (peak > 0.03) this.lastLoudAt = this.lastChunkAt;
+    if (peak > 0.012) this.lastLoudAt = this.lastChunkAt;
+    // fast attack, slow release: the little bar next to the mic chip
+    this.peak = Math.max(peak, this.peak * 0.82);
+    this.level = Math.min(1, Math.sqrt(this.peak) * 1.15);
   }
 
   async start() {
     if (this.running) return;
     const ctx = this.ctx;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-      video: false,
-    });
+    const stream = await openMicStream();
+    this.settings = readMicSettings(stream);
     const src = ctx.createMediaStreamSource(stream);
     const sink = ctx.createGain();
     sink.gain.value = 0;
@@ -616,17 +705,18 @@ class Mic {
 
 // app.js - the page: send a message as a burst, hear bursts with the mic open.
 
-const input = $('text'), form = $('form'), sendBtn = $('send');
-const micChip = $('micChip'), recvChip = $('recvChip');
-const bytesEl = $('bytes'), etaEl = $('eta');
-const micBtn = $('micBtn'), stopBtn = $('stopBtn');
-const volBox = $('vol'), volBtn = $('volBtn'), volLink = $('volLink');
-const lostBox = $('lost'), lostMsg = $('lostMsg'), lostBtn = $('lostBtn');
-const logEl = $('log'), msgCount = $('msgCount'), clearAllBtn = $('clearAll');
-const selfBox = $('selfBox'), selfCheck = $('selfListen');
-let volShown = false, recovering = false, lostShown = false, selfListen = false, clearArmed = false;
+
+const logEl = $('log'), input = $('text'), form = $('form'), sendBtn = $('send');
+const statusDot = $('statusDot'), micBtn = $('micBtn'), selfBtn = $('selfBtn');
+const warnEl = $('warn'), lostEl = $('lost'), lostMsg = $('lostMsg'), lostBtn = $('lostBtn');
+const volEl = $('vol'), volBtn = $('volBtn'), volLink = $('volLink');
+const bytesEl = $('bytes'), msgCount = $('msgCount'), clearAllBtn = $('clearAll');
+const infoEl = $('info'), infoBtn = $('infoBtn'), infoClose = $('infoClose');
+const lvlBar = $('lvlBar'), micInfo = $('micInfo');
+const emptyEl = $('empty');
 
 let ctx = null, mic = null, busy = false, scanFrom = 0, lastProbe = 0, wakeLock = null;
+let volShown = false, recovering = false, lostShown = false, selfListen = false, clearArmed = false;
 const sent = [];
 
 function getCtx() {
@@ -634,43 +724,54 @@ function getCtx() {
   return ctx;
 }
 
+function setMicUI(state) {
+  statusDot.classList.remove('on', 'stop');
+  micBtn.classList.toggle('on', state === 'on');
+  if (state === 'on') {
+    statusDot.classList.add('on');
+    statusDot.title = 'المايك شغال';
+    micBtn.textContent = 'المايك شغال';
+  } else if (state === 'stopped') {
+    statusDot.classList.add('stop');
+    statusDot.title = 'الاستقبال وقف';
+    micBtn.textContent = 'المايك وقف';
+  } else {
+    statusDot.title = 'المايك مقفول';
+    micBtn.textContent = 'المايك مقفول';
+  }
+  if (lvlBar && state !== 'on') lvlBar.style.width = '0%';
+  micInfoLine();
+}
+
 function updateMsgCount() {
   const n = logEl.querySelectorAll('.bubble').length;
   msgCount.textContent = n ? n + (n === 1 ? ' رسالة' : ' رسايل') : '';
   clearAllBtn.classList.toggle('hidden', n === 0);
+  if (n === 0 && emptyEl) emptyEl.classList.remove('hidden');
 }
 
 function closeActions() {
   logEl.querySelectorAll('.bubble.sel').forEach((b) => b.classList.remove('sel'));
 }
 
-function setListening(on) {
-  recvChip.textContent = on ? 'الاستقبال: بيسمع' : 'الاستقبال: واقف';
-  recvChip.classList.toggle('on', on);
-}
-
 function lostReason(err) {
   const name = (err && err.name) || '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'إذن المايك اتلغى. دوس الزرار ووافق على الإذن تاني.';
-  if (name === 'NotReadableError') return 'المايك مشغول بتطبيق تاني. اقفله ودوس الزرار.';
-  if (name === 'NotFoundError') return 'مفيش مايك متاح دلوقتي. دوس الزرار وجرب تاني.';
-  return 'الاستقبال وقف. دوس الزرار عشان يكمّل.';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'إذن المايك مرفوض.';
+  if (name === 'NotReadableError') return 'المايك مشغول بتطبيق تاني.';
+  if (name === 'NotFoundError') return 'مفيش مايك في الجهاز.';
+  return 'الاستقبال وقف.';
 }
 
 function showLost(msg) {
   lostShown = true;
   lostMsg.textContent = msg;
-  lostBox.classList.remove('hidden');
-  setListening(false);
-  micChip.textContent = 'المايك: وقف';
-  micChip.classList.remove('on');
-  stopBtn.classList.add('hidden');
-  micBtn.classList.remove('hidden');
+  lostEl.classList.remove('hidden');
+  setMicUI('stopped');
 }
 
 function hideLost() {
   lostShown = false;
-  lostBox.classList.add('hidden');
+  lostEl.classList.add('hidden');
 }
 
 async function restartMic(auto) {
@@ -681,16 +782,14 @@ async function restartMic(auto) {
     const c = getCtx();
     if (c.state !== 'running') { try { await c.resume(); } catch (err) {} }
     mic = new Mic(c, 15);
-    mic.onEnded = () => showLost('المتصفح وقّف المايك. دوس الزرار وكمّل استقبال.');
+    mic.onEnded = () => showLost('المتصفح وقّف المايك.');
     await mic.start();
     scanFrom = mic.ring.end;
     hideLost();
-    setListening(true);
-    micChip.textContent = 'المايك: شغال';
-    micChip.classList.add('on');
-    micBtn.classList.add('hidden');
-    stopBtn.classList.remove('hidden');
-    if (auto) note('المتصفح وقّف المايك لحظة، وشغّلته تاني لوحده. لسه بيسمع.');
+    setMicUI('on');
+    startLevelLoop();
+    micInfoLine();
+    if (auto) note('رجع يسمع لوحده.');
   } catch (err) {
     showLost(lostReason(err));
   } finally {
@@ -698,7 +797,6 @@ async function restartMic(auto) {
   }
 }
 
-// Runs once a second: the receiver must never look alive when it has gone deaf.
 async function watchMic() {
   if (!mic || !mic.running) return;
   const c = getCtx();
@@ -706,13 +804,10 @@ async function watchMic() {
   const dead = !track || track.readyState !== 'live';
   const stale = Date.now() - (mic.lastChunkAt || 0) > 2500;
   if (c.state === 'running' && !dead && !stale) {
-    if (lostShown) { hideLost(); setListening(true); }
+    if (lostShown) { hideLost(); setMicUI('on'); }
     return;
   }
-  const why = c.state !== 'running'
-    ? 'المتصفح وقّف الصوت (غالباً الصفحة راحت في الخلفية). دوس الزرار وكمّل استقبال.'
-    : dead ? 'المتصفح سحب المايك من الصفحة. دوس الزرار وكمّل استقبال.'
-    : 'المايك وقف بيبعت صوت. دوس الزرار وكمّل استقبال.';
+  const why = c.state !== 'running' ? 'المتصفح وقّف الصوت.' : dead ? 'المتصفح سحب المايك.' : 'المايك وقف يبعت صوت.';
   showLost(why);
   await restartMic(true);
 }
@@ -721,12 +816,6 @@ async function keepAwake() {
   if (!('wakeLock' in navigator) || document.hidden) return;
   if (wakeLock && !wakeLock.released) return;
   try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
-}
-
-function showVolumeHelp() {
-  if (volShown) return;
-  volShown = true;
-  volBox.classList.remove('hidden');
 }
 
 async function playBeep() {
@@ -741,6 +830,12 @@ async function playBeep() {
   src.start();
 }
 
+function showVolumeHelp() {
+  if (volShown) return;
+  volShown = true;
+  volEl.classList.remove('hidden');
+}
+
 // The box grows with what he types, so a long message is never cut off inside it.
 function autoGrow() {
   input.style.height = 'auto';
@@ -751,11 +846,11 @@ function autoGrow() {
 }
 
 function updateCount() {
-  const n = new TextEncoder().encode(input.value).length;
   autoGrow();
+  const n = new TextEncoder().encode(input.value).length;
   bytesEl.textContent = n + ' من ' + MAX_BYTES + ' بايت';
+  bytesEl.classList.toggle('hidden', n < 140);
   bytesEl.style.color = n > MAX_BYTES ? '#ff9b8a' : '';
-  etaEl.textContent = n ? 'حوالي ' + burstSeconds(n).toFixed(1) + ' ث بالصوت' : '';
   sendBtn.disabled = busy || n === 0 || n > MAX_BYTES;
 }
 
@@ -765,40 +860,48 @@ async function doSend(e) {
   if (!txt || busy) return;
   const c = getCtx();
   if (c.state === 'suspended') { try { await c.resume(); } catch (err) {} }
-  let samples;
-  try { samples = encode(txt, c.sampleRate); }
-  catch (err) { showWarn('الرسالة أطول من اللي الصوت يشيله. قصّرها شوية.'); return; }
-  const buf = c.createBuffer(1, samples.length, c.sampleRate);
-  buf.copyToChannel(samples, 0);
+  let samples, buf;
+  try {
+    samples = encode(txt, c.sampleRate);
+    buf = c.createBuffer(1, samples.length, c.sampleRate);
+    buf.copyToChannel(samples, 0);
+  } catch (err) {
+    showWarn('الرسالة أطول من اللي الصوت يشيله. قصّرها شوية.');
+    return;
+  }
   const src = c.createBufferSource();
   src.buffer = buf;
   src.connect(c.destination);
   const t0 = c.currentTime + 0.06;
-  src.start(t0);
+  try {
+    src.start(t0);
+  } catch (err) {
+    showWarn('المتصفح ماعرفش يشغّل الصوت. دوس «جرّب نغمة» وجرب تاني.');
+    return;
+  }
   const dur = samples.length / c.sampleRate;
-  const b = bubble('me', txt);
-  b.tag.textContent = 'بتبعت… ' + dur.toFixed(1) + ' ث';
-  const rec = { text: txt, at: Date.now(), tag: b.tag, el: b.el, heard: false };
-  sent.push(rec);
+  const chars = Array.from(txt);
+  const b = bubble('me', '');
+  b.tag.textContent = 'بتبعت…';
+  sent.push({ text: txt, at: Date.now(), tag: b.tag, el: b.el, heard: false });
   updateMsgCount();
   busy = true;
   input.value = '';
   updateCount();
-  autoGrow();
   showProgress('ببعت بالصوت', 0);
-  // Progress follows the audio clock, with the wall clock as a fallback: a suspended
-  // AudioContext has a clock that never moves, and the button must not stay stuck.
   const wall0 = performance.now();
   let done = false;
+  // Typed out as the burst actually plays, so it reads like dictation over the air.
   const finish = () => {
     if (done) return;
     done = true;
+    b.txt.textContent = txt; // never leave half a message behind
     hideProgress();
     b.tag.textContent = 'اتبعتت ' + time();
     busy = false;
     updateCount();
     if (c.state !== 'running') {
-      showWarn('الصوت مش شغال في المتصفح دلوقتي. دوس «جرّب نغمة» تحت، ولو مش سامع حاجة ارفع صوت الموبايل.');
+      showWarn('الصوت مش شغال في المتصفح دلوقتي. دوس «جرّب نغمة»، ولو مش سامع ارفع صوت الموبايل.');
     }
   };
   const tick = () => {
@@ -806,6 +909,8 @@ async function doSend(e) {
     const audioP = (c.currentTime - t0) / dur;
     const wallP = (performance.now() - wall0) / (dur * 1000);
     const p = Math.max(0, Math.min(1, Math.max(audioP, wallP)));
+    const n = Math.min(chars.length, Math.floor(p * chars.length));
+    b.txt.textContent = chars.slice(0, n).join('');
     showProgress('ببعت بالصوت', p);
     if (p < 1) requestAnimationFrame(tick); else finish();
   };
@@ -823,12 +928,12 @@ function handleIncoming(txt) {
   }
   if (hit) {
     hit.heard = true;
-    hit.el.classList.add('heard');
-    hit.tag.textContent = '✓ الموبايل سمع الرسالة بالصوت ' + time();
+    hit.tag.textContent = '✓ اتسمعت ' + time();
   }
   if (hit && !selfListen) return;
+  // A message that came back through the mic is a received message, on the incoming side.
   const b = bubble('them', txt);
-  b.tag.textContent = (hit ? 'رجعتلك من المايك ' : 'وصلت بالصوت ') + time();
+  b.tag.textContent = 'وصلت بالصوت ' + time();
   updateMsgCount();
 }
 
@@ -837,20 +942,23 @@ function tickRecv() {
   const ring = mic.ring, rate = ring.rate;
   if (scanFrom < ring.start) scanFrom = ring.start;
   if (ring.end - scanFrom < rate * 0.25) return;
-  // Nothing loud for a while: do not copy and scan the whole buffer four times a second.
   if (Date.now() - (mic.lastLoudAt || 0) > 3000) {
     if (Date.now() - lastProbe > 2000) hideProgress();
     return;
   }
   const data = ring.copy(scanFrom, ring.end);
+  // A phone with processing switched off hands over a quiet signal: lift the
+  // window to a workable peak before looking for a burst in it.
+  let pk = 0;
+  for (let i = 0; i < data.length; i++) { const v = data[i] < 0 ? -data[i] : data[i]; if (v > pk) pk = v; }
+  if (pk > 0.0008 && pk < 0.5) { const g = 0.85 / pk; for (let i = 0; i < data.length; i++) data[i] *= g; }
   const p = probe(data, rate, 0);
   if (!p.found) {
     if (Date.now() - lastProbe > 1500) hideProgress();
     return;
   }
-  // A burst is still arriving: show honest progress and do not judge it yet.
   if (p.need === 0 || p.have < p.need) {
-    showProgress('بستقبل رسالة', p.need ? Math.min(0.97, p.have / p.need) : 0.02);
+    showProgress('بستقبل', p.need ? Math.min(0.97, p.have / p.need) : 0.02);
     lastProbe = Date.now();
     return;
   }
@@ -862,61 +970,48 @@ function tickRecv() {
   } else {
     scanFrom += p.start + p.need * Math.round(0.03 * rate);
     hideProgress();
-    note('رسالة وصلت ناقصة أو مخربطة، اترفضت وماعرضتهاش. جرب تبعتها تاني.');
+    note('رسالة وصلت مخربطة واترفضت.');
   }
 }
 
 async function startMic() {
   clearWarn();
   if (location.protocol === 'file:') {
-    showWarn('الصفحة مفتوحة من ملف على الجهاز، والمتصفح بيدّي المايك للصفحات اللي جاية من لينك https بس. الإرسال شغال عادي؛ لو عايز تستقبل، افتح الصفحة من اللينك.');
+    showWarn('المايك محتاج الصفحة تتفتح من لينك، مش من ملف. الإرسال شغال عادي.');
     return;
   }
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showWarn('المتصفح مش بيسمح بالمايك على الصفحة دي (مش على https). الإرسال شغال عادي من غير مايك؛ الاستقبال محتاج الصفحة تتفتح من لينك آمن.');
+    showWarn('المايك محتاج لينك آمن (https). الإرسال شغال عادي.');
     return;
   }
   const c = getCtx();
   if (c.state === 'suspended') { try { await c.resume(); } catch (err) {} }
   try {
     if (!mic) mic = new Mic(c, 15);
-    mic.onEnded = () => showLost('المتصفح وقّف المايك. دوس الزرار وكمّل استقبال.');
+    mic.onEnded = () => showLost('المتصفح وقّف المايك.');
     await mic.start();
+    startLevelLoop();
+    micInfoLine();
   } catch (err) {
     const name = (err && err.name) || 'خطأ';
     let m = 'المايك مش شغال. ';
-    if (name === 'NotAllowedError' || name === 'SecurityError') {
-      m += 'المتصفح رفض الإذن. دوس على علامة القفل جنب العنوان، اسمح بالمايك للموقع، وجرب تاني.';
-      m += ' ولو الصفحة مفتوحة من ملف على الجهاز، المايك مش هيشتغل خالص: افتحها من اللينك.';
-    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-      m += 'مفيش مايك متاح في الجهاز ده.';
-    } else if (name === 'NotReadableError') {
-      m += 'المايك مشغول بتطبيق تاني. اقفل التطبيق اللي بيسجّل وجرب تاني.';
-    } else {
-      m += '(' + name + ')';
-    }
-    m += ' الإرسال شغال عادي من غير مايك.';
-    showWarn(m);
+    if (name === 'NotAllowedError' || name === 'SecurityError') m += 'الإذن مرفوض: دوس علامة القفل جنب العنوان واسمح بالمايك.';
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') m += 'مفيش مايك في الجهاز.';
+    else if (name === 'NotReadableError') m += 'المايك مشغول بتطبيق تاني.';
+    else m += '(' + name + ')';
+    showWarn(m + ' الإرسال شغال عادي.');
     return;
   }
-  micChip.textContent = 'المايك: شغال';
-  micChip.classList.add('on');
-  setListening(true);
-  micBtn.classList.add('hidden');
-  stopBtn.classList.remove('hidden');
   scanFrom = mic.ring.end;
   hideLost();
+  setMicUI('on');
   keepAwake();
 }
 
 function stopMic() {
   if (mic) mic.stop();
-  micChip.textContent = 'المايك: مقفول';
-  micChip.classList.remove('on');
-  setListening(false);
+  setMicUI('off');
   hideLost();
-  micBtn.classList.remove('hidden');
-  stopBtn.classList.add('hidden');
   hideProgress();
   if (wakeLock) { try { wakeLock.release(); } catch (err) {} wakeLock = null; }
 }
@@ -926,7 +1021,32 @@ input.addEventListener('input', updateCount);
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
 });
-micBtn.addEventListener('click', startMic);
+
+micBtn.addEventListener('click', async () => {
+  if (mic && mic.running) stopMic(); else await startMic();
+});
+lostBtn.addEventListener('click', () => { restartMic(false); });
+volBtn.addEventListener('click', () => { playBeep(); volEl.classList.add('hidden'); });
+volLink.addEventListener('click', () => { showVolumeHelp(); playBeep(); });
+
+selfBtn.addEventListener('click', async () => {
+  if (selfListen) {
+    selfListen = false;
+    selfBtn.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  if (!mic || !mic.running) await startMic();
+  if (!mic || !mic.running) {
+    selfListen = false;
+    selfBtn.setAttribute('aria-pressed', 'false');
+    const base = warnEl.textContent;
+    showWarn((base ? base + ' ' : '') + '«استقبل من نفسي» محتاج المايك، فمفيش رسايل هترجع.');
+    return;
+  }
+  selfListen = true;
+  selfBtn.setAttribute('aria-pressed', 'true');
+  note('«استقبل من نفسي» شغال.');
+});
 
 logEl.addEventListener('click', async (e) => {
   const act = e.target.closest('button[data-act]');
@@ -938,16 +1058,12 @@ logEl.addEventListener('click', async (e) => {
       const ok = await copyText(messageText(b));
       act.textContent = ok ? 'اتنسخت ✓' : 'ماعرفتش';
       setTimeout(() => { act.textContent = 'نسخ'; }, 1600);
-      if (!ok) note('المتصفح رفض النسخ. جرب تحدد النص بإيدك.');
+      if (!ok) note('المتصفح رفض النسخ.');
     } else {
       const i = sent.findIndex((s) => s.el === b);
       if (i >= 0) sent.splice(i, 1);
       b.remove();
       updateMsgCount();
-      if (!logEl.querySelector('.bubble')) {
-        const emptyEl = $('empty');
-        if (emptyEl) emptyEl.classList.remove('hidden');
-      }
     }
     return;
   }
@@ -972,52 +1088,33 @@ logEl.addEventListener('contextmenu', (e) => {
 clearAllBtn.addEventListener('click', () => {
   if (!clearArmed) {
     clearArmed = true;
-    clearAllBtn.textContent = 'متأكد؟ دوس تاني';
+    clearAllBtn.textContent = 'متأكد؟';
     setTimeout(() => { clearArmed = false; clearAllBtn.textContent = 'مسح المحادثة'; }, 3500);
     return;
   }
   clearArmed = false;
   clearAllBtn.textContent = 'مسح المحادثة';
-  logEl.querySelectorAll('.bubble, .hint').forEach((n) => { if (n.id !== 'empty') n.remove(); });
+  logEl.querySelectorAll('.bubble, .sysnote').forEach((n) => n.remove());
   sent.length = 0;
-  const emptyEl = $('empty');
-  if (emptyEl) emptyEl.classList.remove('hidden');
   updateMsgCount();
 });
 
-selfCheck.addEventListener('change', async () => {
-  if (!selfCheck.checked) {
-    selfListen = false;
-    selfBox.classList.remove('on');
-    return;
-  }
-  if (!mic || !mic.running) await startMic();
-  if (!mic || !mic.running) {
-    selfCheck.checked = false;
-    selfListen = false;
-    selfBox.classList.remove('on');
-    const base = warn.textContent;
-    showWarn((base ? base + ' ' : '') + '«استقبل من نفسي» مش هيشتغل من غير المايك، فمفيش رسايل هترجع.');
-    return;
-  }
-  selfListen = true;
-  selfBox.classList.add('on');
-  note('«استقبل من نفسي» شغال: اللي هتبعته هيرجعلك لو المايك سمعه.');
-});
-if (lostBtn) lostBtn.addEventListener('click', () => { restartMic(); });
-volBtn.addEventListener('click', playBeep);
-volLink.addEventListener('click', () => { showVolumeHelp(); playBeep(); });
-stopBtn.addEventListener('click', stopMic);
+infoBtn.addEventListener('click', () => infoEl.classList.remove('hidden'));
+infoClose.addEventListener('click', () => infoEl.classList.add('hidden'));
+infoEl.addEventListener('click', (e) => { if (e.target === infoEl) infoEl.classList.add('hidden'); });
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    if (mic && mic.running) note('الصفحة راحت في الخلفية. سيبها مفتوحة قدامك عشان تفضل تسمع.');
+    if (mic && mic.running) note('الصفحة راحت في الخلفية.');
   } else {
     keepAwake();
     watchMic();
   }
 });
+
 setInterval(tickRecv, 250);
 setInterval(watchMic, 1000);
+setMicUI('off');
 updateCount();
 
 // Small hook so the page can be poked from the console or a test: no other use.
